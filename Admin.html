@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>admin@server: ~</title>
+<style>
+  body { margin:0; background:#0c0c0c; color:#33ff66; font-family:"Courier New", monospace; font-size:15px; padding:24px 16px; }
+  .term { max-width:900px; margin:0 auto; line-height:1.6; }
+  .prompt { color:#5ec8ff; } .dir { color:#5ec8ff; font-weight:bold; cursor:pointer; } .dim { color:#6b8f76; }
+  pre { margin:0 0 4px 0; white-space:pre-wrap; word-break:break-word; }
+  .details { margin:0 0 14px 0; padding-left:14px; border-left:1px solid #1d3b28; }
+  input { background:#0c0c0c; color:#33ff66; border:1px solid #33ff66; font:inherit; padding:4px 8px; }
+  .hint { color:#4f6b58; }
+</style>
+</head>
+<body>
+<div class="term" id="term"></div>
+<script>
+// ===== FILL THESE IN (same values as index.html) =====
+const SUPABASE_URL = "https://avsejcdxacoowxoszyjm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_FAFTkiGM173F-LLkw4uuQQ_cKHnM1bs";
+const ADMIN_PASSWORD = "redstone9210";
+// =======================================================
+
+const term = document.getElementById("term");
+const P = '<span class="prompt">admin@server</span>:<span class="dir">~</span>$ ';
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const add = h => { const p = document.createElement("pre"); p.innerHTML = h; term.appendChild(p); return p; };
+
+add('<span class="dim">Linux server 5.15.0-generic x86_64 GNU/Linux</span>');
+add('password: <input id="pw" type="password" autofocus>');
+
+document.getElementById("pw").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.value !== ADMIN_PASSWORD) { add("wrong password"); return; }
+
+  fetch(SUPABASE_URL + "/rest/v1/visits?select=*&order=created_at.desc&limit=200", {
+    headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
+  })
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(rows => {
+    term.innerHTML = "";
+    add(P + "ls /computers");
+    add('<span class="dim">total ' + rows.length + '   <span class="hint">(double-click a folder to see its info)</span></span>');
+
+    rows.forEach((r, i) => {
+      const name = "computer-" + (rows.length - i);
+      const row = add('<span class="dir">' + name + '/</span>');
+      let open = false, details = null;
+      row.addEventListener("dblclick", () => {
+        if (open) { details.remove(); open = false; return; }
+        details = document.createElement("pre");
+        details.className = "details";
+        details.innerHTML =
+          "ip        = " + esc(r.ip) + "\n" +
+          "platform  = " + esc(r.platform) + "\n" +
+          "language  = " + esc(r.language) + "\n" +
+          "browser   = " + esc(r.browser) + "\n" +
+          "time      = " + esc(new Date(r.created_at).toLocaleString());
+        row.after(details);
+        open = true;
+      });
+    });
+    add(P);
+  })
+  .catch(() => add("couldn't load the list"));
+});
+</script>
+</body>
+</html>

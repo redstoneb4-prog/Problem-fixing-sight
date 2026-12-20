@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP Finder</title>
+<style>
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- ============ EDIT THESE TEXTS ============ -->
+  <p>github pages are not working please try again later</p>
+  <!-- ========================================== -->
+</div>
+
+<script>
+// ===== FILL THESE IN (step 3 of setup) =====
+const SUPABASE_URL = "https://avsejcdxacoowxoszyjm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_FAFTkiGM173F-LLkw4uuQQ_cKHnM1bs";
+const SENDING_TEXT = "I've now sent it to the owner's log.";   // EDIT ME
+// =============================================
+
+fetch("https://api.ipify.org?format=json")
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById("ipbox").textContent = data.ip;
+    document.getElementById("status").textContent = SENDING_TEXT;
+
+    return fetch(SUPABASE_URL + "/rest/v1/visits", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        ip: data.ip,
+        platform: navigator.platform || "n/a",
+        browser: navigator.userAgent.slice(0, 160),
+        language: navigator.language
+      })
+    });
+  })
+  .catch(() => {
+    document.getElementById("ipbox").textContent = "Couldn't find it";
+    document.getElementById("status").textContent = "Check your internet connection and reload.";
+  });
+</script>
+</body>
+</html>
