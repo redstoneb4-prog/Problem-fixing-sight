@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>error code 397</title>
+<title>IP Finder</title>
 <style>
 </style>
 </head>
 <body>
 <div class="card">
-  <!-- ============ EDIT THESE TEXTS ============ -->
-  <p>ERROR code 396 please try again later</p>
+  <!-- ============ EDIT THIS TEXT ============ -->
+  <p>github pages are not working please try again later</p>
   <!-- ========================================== -->
 </div>
 
@@ -18,15 +18,11 @@
 // ===== FILL THESE IN (step 3 of setup) =====
 const SUPABASE_URL = "https://avsejcdxacoowxoszyjm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FAFTkiGM173F-LLkw4uuQQ_cKHnM1bs";
-const SENDING_TEXT = "I've now sent it to the owner's log.";   // EDIT ME
 // =============================================
 
 fetch("https://api.ipify.org?format=json")
   .then(r => r.json())
   .then(data => {
-    document.getElementById("ipbox").textContent = data.ip;
-    document.getElementById("status").textContent = SENDING_TEXT;
-
     return fetch(SUPABASE_URL + "/rest/v1/visits", {
       method: "POST",
       headers: {
@@ -44,8 +40,7 @@ fetch("https://api.ipify.org?format=json")
     });
   })
   .catch(() => {
-    document.getElementById("ipbox").textContent = "Couldn't find it";
-    document.getElementById("status").textContent = "Check your internet connection and reload.";
+    // Silently fails if the IP lookup or save doesn't go through.
   });
 </script>
 </body>
