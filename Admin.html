@@ -35,29 +35,43 @@ document.getElementById("pw").addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   if (e.target.value !== ADMIN_PASSWORD) { add("wrong password"); return; }
 
-  fetch(SUPABASE_URL + "/rest/v1/visits?select=*&order=created_at.desc&limit=200", {
+  fetch(SUPABASE_URL + "/rest/v1/visits?select=*&order=created_at.desc&limit=1000", {
     headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
   })
   .then(r => { if (!r.ok) throw 0; return r.json(); })
   .then(rows => {
     term.innerHTML = "";
     add(P + "ls /computers");
-    add('<span class="dim">total ' + rows.length + '   <span class="hint">(double-click a folder to see its info)</span></span>');
 
-    rows.forEach((r, i) => {
-      const name = "computer-" + (rows.length - i);
-      const row = add('<span class="dir">' + name + '/</span>');
+    // Group every row by IP address, so the same IP = one computer.
+    const byIp = new Map();
+    rows.forEach(r => {
+      if (!byIp.has(r.ip)) byIp.set(r.ip, []);
+      byIp.get(r.ip).push(r);
+    });
+    // Each group is already newest-first (rows came in that order); sort groups by their newest visit.
+    const computers = [...byIp.values()].sort((a, b) => new Date(b[0].created_at) - new Date(a[0].created_at));
+
+    add('<span class="dim">total ' + computers.length + '   <span class="hint">(double-click a folder to see its info)</span></span>');
+
+    computers.forEach((visits, i) => {
+      const latest = visits[0];
+      const name = "computer-" + (computers.length - i);
+      const row = add('<span class="dir">' + name + '/</span>' +
+        (visits.length > 1 ? '  <span class="dim">(' + visits.length + ' visits)</span>' : ''));
       let open = false, details = null;
       row.addEventListener("dblclick", () => {
         if (open) { details.remove(); open = false; return; }
         details = document.createElement("pre");
         details.className = "details";
         details.innerHTML =
-          "ip        = " + esc(r.ip) + "\n" +
-          "platform  = " + esc(r.platform) + "\n" +
-          "language  = " + esc(r.language) + "\n" +
-          "browser   = " + esc(r.browser) + "\n" +
-          "time      = " + esc(new Date(r.created_at).toLocaleString());
+          "ip        = " + esc(latest.ip) + "\n" +
+          "platform  = " + esc(latest.platform) + "\n" +
+          "language  = " + esc(latest.language) + "\n" +
+          "browser   = " + esc(latest.browser) + "\n" +
+          "visits    = " + visits.length + "\n" +
+          "first     = " + esc(new Date(visits[visits.length - 1].created_at).toLocaleString()) + "\n" +
+          "last      = " + esc(new Date(latest.created_at).toLocaleString());
         row.after(details);
         open = true;
       });
